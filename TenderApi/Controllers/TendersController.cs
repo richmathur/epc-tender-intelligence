@@ -1,7 +1,7 @@
 
 using Microsoft.AspNetCore.Mvc;
 using TenderApi.Models;
-
+using TenderApi.Services;
 namespace TenderApi.Controllers;
 
 [ApiController]
@@ -41,4 +41,27 @@ public class TendersController : ControllerBase
 
         return Ok(tenders);
     }
+
+[HttpGet("search")]
+public async Task<IActionResult> SearchTenders(
+    [FromQuery] string keyword,
+    [FromServices] TenderSearchService searchService)
+{
+    if (string.IsNullOrWhiteSpace(keyword))
+    {
+        return BadRequest("Please enter a search keyword.");
+    }
+
+    try
+    {
+        var results = await searchService.SearchAsync(keyword);
+        return Ok(results);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Tender search failed: {ex.Message}");
+        return StatusCode(502, "Unable to fetch tender search results.");
+    }
+}
+
 }

@@ -21,7 +21,7 @@
             (keyup.enter)="searchTender(searchInput.value)"
           />
 
-          <button class="btn btn-primary" type="button" (click)="searchTender(searchInput.value)">
+          <button class="btn btn-primary" type="button" (click)="searchTender(searchInput.value) ; tenderComponent.searchRealTenders(searchInput.value)">
             Search Tenders
           </button>
 
@@ -39,4 +39,4 @@
   </div>
 </section>
 
-<app-tender [searchText]="searchText" [selectedState]="selectedState"></app-tender>
+<app-tender   #tenderComponent [searchText]="searchText" [selectedState]="selectedState"></app-tender>

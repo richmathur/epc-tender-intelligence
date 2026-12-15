@@ -8,6 +8,11 @@ export interface TenderData {
   state: string;
   deadline: string;
 }
+export interface TenderSearchResult {
+  title: string;
+  link: string;
+  snippet: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -20,4 +25,12 @@ export class TenderService {
   getTenders() {
     return this.http.get<TenderData[]>(this.apiUrl);
   }
+
+searchTenders(keyword: string) {
+  return this.http.get<TenderSearchResult[]>(
+    `${this.apiUrl}/search`,
+    { params: { keyword } }
+  );
+}
+
 }

@@ -1,6 +1,6 @@
 import { Component, Input, signal } from '@angular/core';
 import { OnInit, inject } from '@angular/core';
-import { TenderService, TenderData } from '../services/tender';
+import { TenderService, TenderData, TenderSearchResult } from '../services/tender';
 
 @Component({
   selector: 'app-tender',
@@ -12,31 +12,54 @@ export class Tender implements OnInit {
   @Input() searchText = '';
   @Input() selectedState = '';
   selectedTender: any = null;
-  tenders: TenderData[] = [];
+  tenders: TenderData[] = []; //PAI demo data
   isLoading = signal(false);
   errorMessage = signal('');
-
+  // realTenders: TenderSearchResult[] = []; //  serp api real data
+  realTenders = signal<TenderSearchResult[]>([]);
+  isSearching = signal(false);
+  searchError = signal('');
+hasSearched = signal(false);
   constructor(private tenderService: TenderService) {}
 
-  
-ngOnInit() {
-  this.isLoading.set(true);
-  this.errorMessage.set('');
+  ngOnInit() {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
 
-  this.tenderService.getTenders().subscribe({
-    next: (data) => {
-      this.tenders = data;
-      this.isLoading.set(false);
-    },
-    error: (error) => {
-      console.error('Error loading tenders:', error);
-      this.errorMessage.set('Unable to load tenders. Please try again.');
-      this.isLoading.set(false);
+    this.tenderService.getTenders().subscribe({
+      next: (data) => {
+        this.tenders = data;
+        this.isLoading.set(false);
+      },
+      error: (error) => {
+        console.error('Error loading tenders:', error);
+        this.errorMessage.set('Unable to load tenders. Please try again.');
+        this.isLoading.set(false);
+      },
+    });
+  }
+  searchRealTenders(keyword: string) {
+    if (!keyword.trim()) {
+      return;
     }
-  });
-}
 
+    this.isSearching.set(true);
+    this.hasSearched.set(true);
+    this.searchError.set('');
+    this.realTenders.set([]);
 
+    this.tenderService.searchTenders(keyword).subscribe({
+      next: (results) => {
+        this.realTenders.set(results);
+        this.isSearching.set(false);
+      },
+      error: (error) => {
+        console.error('Real tender search failed:', error);
+        this.searchError.set('Unable to search tenders. Please try again.');
+        this.isSearching.set(false);
+      },
+    });
+  }
   viewDetails(tender: any) {
     this.selectedTender = tender;
   }
