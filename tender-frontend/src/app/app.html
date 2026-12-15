@@ -1,0 +1,42 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="#">Tender Search</a>
+    <span class="navbar-text text-white">AI Tender Portal</span>
+  </div>
+</nav>
+
+<section class="bg-light py-5">
+  <div class="container text-center">
+    <h1 class="fw-bold mb-3">Find Government Tenders Easily</h1>
+    <p class="text-muted mb-4">Search tender opportunities across India</p>
+
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <div class="input-group input-group-lg">
+          <input
+            #searchInput
+            type="text"
+            class="form-control"
+            placeholder="Search tenders by keyword..."
+            (keyup.enter)="searchTender(searchInput.value)"
+          />
+
+          <button class="btn btn-primary" type="button" (click)="searchTender(searchInput.value)">
+            Search Tenders
+          </button>
+
+         <div class="container mt-3" style="max-width: 400px;">
+            <select #stateSelect class="form-select" (change)="selectedState = stateSelect.value">
+              <option value="">All States</option>
+              <option value="Maharashtra">Maharashtra</option>
+              <option value="Gujarat">Gujarat</option>
+              <option value="Rajasthan">Rajasthan</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<app-tender [searchText]="searchText" [selectedState]="selectedState"></app-tender>

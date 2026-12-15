@@ -1,0 +1,103 @@
+
+<div class="container my-5">
+  <h3 class="mb-4">Available Tenders</h3>
+
+@if (isLoading()) {
+  <div class="text-center my-4">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2">Loading tenders...</p>
+  </div>
+}
+
+@if (errorMessage()) {
+  <div class="alert alert-danger" role="alert">
+    {{ errorMessage() }}
+  </div>
+}
+
+  <div class="row">
+    @if (!isLoading() && !errorMessage() && filteredTenders.length === 0) {
+  <div class="alert alert-info text-center">
+    No tenders found for your search.
+  </div>
+}
+   @for (tender of filteredTenders; track tender.id){
+      <div class="col-md-4 mb-3">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title">{{ tender.title }}</h5>
+
+            <p class="card-text">
+              <strong>Department:</strong> {{ tender.department }}
+            </p>
+
+            <p class="card-text">
+              <strong>State:</strong> {{ tender.state }}
+            </p>
+
+            <p class="card-text">
+              <strong>Deadline:</strong> {{ tender.deadline }}
+            </p>
+
+            <button class="btn btn-outline-primary" (click)="viewDetails(tender)">
+              View Details
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+  
+</div>
+
+@if (selectedTender) {
+  <div class="modal-backdrop fade show"></div>
+
+  <div
+    class="modal fade show d-block"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tenderModalTitle"
+  >
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="tenderModalTitle">
+            Tender Details
+          </h5>
+          <button
+            type="button"
+            class="btn-close btn-close-white"
+            aria-label="Close"
+            (click)="closeDetails()">
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <h5>{{ selectedTender.title }}</h5>
+          <p><strong>Department:</strong> {{ selectedTender.department }}</p>
+          <p><strong>State:</strong> {{ selectedTender.state }}</p>
+          <p><strong>Deadline:</strong> {{ selectedTender.deadline }}</p>
+
+          <span class="badge bg-warning text-dark">
+            Demo Tender - Not a Real Government Tender
+          </span>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            class="btn btn-secondary"
+            (click)="closeDetails()">
+            Close
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+}
+
