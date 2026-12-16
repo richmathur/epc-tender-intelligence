@@ -19,7 +19,9 @@ export class Tender implements OnInit {
   realTenders = signal<TenderSearchResult[]>([]);
   isSearching = signal(false);
   searchError = signal('');
-hasSearched = signal(false);
+  hasSearched = signal(false);
+  @Input() selectedRegion = '';
+  @Input() selectedIndustry = ''; 
   constructor(private tenderService: TenderService) {}
 
   ngOnInit() {
@@ -48,9 +50,19 @@ hasSearched = signal(false);
     this.searchError.set('');
     this.realTenders.set([]);
 
-    this.tenderService.searchTenders(keyword).subscribe({
+    const searchQuery = [
+  keyword.trim(),
+  this.selectedIndustry,
+  this.selectedRegion
+].filter(Boolean).join(' ');
+
+this.tenderService.searchTenders(searchQuery).subscribe({
       next: (results) => {
-        this.realTenders.set(results);
+        const uniqueResults = results.filter(
+          (result, index, array) => array.findIndex((item) => item.link === result.link) === index
+        );
+
+        this.realTenders.set(uniqueResults);
         this.isSearching.set(false);
       },
       error: (error) => {

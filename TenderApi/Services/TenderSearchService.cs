@@ -1,27 +1,49 @@
 
 using System.Text.Json;
 
+using Microsoft.Extensions.Caching.Memory;
 namespace TenderApi.Services;
 
 public class TenderSearchService
 {
     private readonly HttpClient _httpClient;
+    private readonly IMemoryCache _cache;
 
-    public TenderSearchService(HttpClient httpClient)
+    public TenderSearchService(HttpClient httpClient, IMemoryCache cache)
     {
         _httpClient = httpClient;
+        _cache = cache;
     }
 
     public async Task<List<TenderSearchResult>> SearchAsync(string keyword)
     {
+
+
+        var cacheKey = $"tender_search_{keyword.Trim().ToLowerInvariant()}";
+
+        if (_cache.TryGetValue(cacheKey, out List<TenderSearchResult>? cachedResults)
+            && cachedResults != null)
+        {
+            return cachedResults;
+        }
+
         var apiKey = Environment.GetEnvironmentVariable("SERPAPI_KEY");
 
         if (string.IsNullOrWhiteSpace(apiKey))
         {
             throw new InvalidOperationException("SerpAPI key is missing.");
         }
-
-        var query = $"{keyword} tender site:gov.in";
+        var query = $"{keyword} \"invitation for bids\" OR \"tender notice\" OR \"request for proposal\"";
+        if (keyword.Contains("Middle East", StringComparison.OrdinalIgnoreCase))
+        {
+            query += " Saudi Arabia UAE Qatar Oman Kuwait Bahrain";
+            query += " -site:gov.in";
+        }
+        else if (keyword.Contains("Africa", StringComparison.OrdinalIgnoreCase))
+        {
+            query += " South Africa Kenya Nigeria Egypt Morocco";
+            query += " -site:gov.in";
+        }
         var url = "https://serpapi.com/search.json"
             + "?engine=google"
             + "&q=" + Uri.EscapeDataString(query)
@@ -58,7 +80,11 @@ public class TenderSearchService
                 }
             }
         }
-
+        _cache.Set(
+            cacheKey,
+            results,
+            TimeSpan.FromHours(24)
+        );
         return results;
     }
 }

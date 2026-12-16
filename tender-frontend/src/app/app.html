@@ -7,36 +7,87 @@
 
 <section class="bg-light py-5">
   <div class="container text-center">
-    <h1 class="fw-bold mb-3">Find Government Tenders Easily</h1>
-    <p class="text-muted mb-4">Search tender opportunities across India</p>
+    <h1 class="fw-bold mb-3">Discover EPC Tender Opportunities</h1>
+    <p class="text-muted mb-4">Search EPC tenders across India, Middle East and Africa</p>
 
-    <div class="row justify-content-center">
-      <div class="col-md-8">
-        <div class="input-group input-group-lg">
-          <input
-            #searchInput
-            type="text"
-            class="form-control"
-            placeholder="Search tenders by keyword..."
-            (keyup.enter)="searchTender(searchInput.value)"
-          />
+ 
+<div class="container" style="max-width: 1000px;">
 
-          <button class="btn btn-primary" type="button" (click)="searchTender(searchInput.value) ; tenderComponent.searchRealTenders(searchInput.value)">
-            Search Tenders
-          </button>
+  <!-- Search Bar -->
+  <div class="input-group mb-3">
+    <input
+      #searchInput
+      type="text"
+      class="form-control"
+      placeholder="Search EPC tenders..."
+      (keyup.enter)="searchTender(searchInput.value); tenderComponent.searchRealTenders(searchInput.value)"
+    />
 
-         <div class="container mt-3" style="max-width: 400px;">
-            <select #stateSelect class="form-select" (change)="selectedState = stateSelect.value">
-              <option value="">All States</option>
-              <option value="Maharashtra">Maharashtra</option>
-              <option value="Gujarat">Gujarat</option>
-              <option value="Rajasthan">Rajasthan</option>
-            </select>
-          </div>
-        </div>
-      </div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      (click)="searchTender(searchInput.value); tenderComponent.searchRealTenders(searchInput.value)">
+      Search Tenders
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="row g-3">
+
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Region</label>
+      <select
+        #regionSelect
+        class="form-select"
+        (change)="selectedRegion = regionSelect.value">
+        <option value="">All Regions</option>
+        <option value="India">India</option>
+        <option value="Middle East">Middle East</option>
+        <option value="Africa">Africa</option>
+      </select>
     </div>
+
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Tender Status</label>
+      <select
+        #statusSelect
+        class="form-select"
+        (change)="selectedStatus = statusSelect.value">
+        <option value="all">All Tenders</option>
+        <option value="active">Active / Live</option>
+        <option value="soon">Closing Soon</option>
+        <option value="closed">Closed / Expired</option>
+        <option value="unknown">Status Unknown</option>
+      </select>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">EPC Industry</label>
+      <select
+        #industrySelect
+        class="form-select"
+        (change)="selectedIndustry = industrySelect.value">
+        <option value="">All Industries</option>
+        <option value="Thermal Power">Thermal Power</option>
+        <option value="Metals and Minerals">Metals & Minerals</option>
+        <option value="Oil and Gas">Oil & Gas</option>
+        <option value="Semiconductors">Semiconductors</option>
+        <option value="Fertilizers">Fertilizers</option>
+        <option value="Petrochemicals">Petrochemicals</option>
+        <option value="Process Plants">Process Plants</option>
+      </select>
+    </div>
+
+  </div>
+</div>
+
   </div>
 </section>
 
-<app-tender   #tenderComponent [searchText]="searchText" [selectedState]="selectedState"></app-tender>
+<app-tender
+  #tenderComponent
+  [searchText]="searchText"
+  [selectedState]="selectedState"
+  [selectedRegion]="selectedRegion"
+  [selectedIndustry]="selectedIndustry"
+></app-tender>

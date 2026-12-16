@@ -13,6 +13,7 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
+builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<TenderApi.Services.TenderSearchService>();
 
 var app = builder.Build();

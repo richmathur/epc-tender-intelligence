@@ -11,6 +11,9 @@ export class App {
   protected readonly title = signal('tender-frontend');
   searchText = '';
   selectedState = '';
+  selectedRegion = '';
+  selectedStatus = 'all';
+  selectedIndustry = '';
 
   searchTender(value: string) {
     this.searchText = value.trim();
