@@ -14,6 +14,61 @@ public class TenderSearchService
         _httpClient = httpClient;
         _cache = cache;
     }
+    //calculate sample data scoring
+
+    private int CalculateRelevanceScore(string title, string snippet)
+    {
+        var text = $"{title} {snippet}".ToLowerInvariant();
+        int score = 0;
+
+        if (text.Contains("tender")) score += 30;
+        if (text.Contains("invitation for bids")) score += 30;
+        if (text.Contains("request for proposal")) score += 25;
+        if (text.Contains("rfp")) score += 15;
+
+        if (text.Contains("engineering procurement construction")) score += 25;
+        if (text.Contains("power plant")) score += 20;
+        if (text.Contains("oil and gas")) score += 20;
+        if (text.Contains("petrochemical")) score += 20;
+        if (text.Contains("fertilizer")) score += 20;
+
+        return Math.Min(score, 100);
+    }
+
+
+    /// read data from  sample data and return the list of tenders
+
+    public async Task<List<TenderSearchResult>> GetSampleResultsAsync()
+    {
+        var filePath = Path.Combine(
+            Directory.GetCurrentDirectory(),
+            "TestData",
+            "sample-search-results.json"
+        );
+
+        var json = await File.ReadAllTextAsync(filePath);
+        //json object to c#object
+        var results = JsonSerializer.Deserialize<List<TenderSearchResult>>(
+            json,
+            new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            }
+        );
+
+        return (results ?? new List<TenderSearchResult>())
+    .Where(r =>
+        !r.Title.Contains("complete guide", StringComparison.OrdinalIgnoreCase) &&
+        !r.Title.Contains("understanding the", StringComparison.OrdinalIgnoreCase) &&
+        !r.Title.Contains("what is epc", StringComparison.OrdinalIgnoreCase) &&
+        !r.Title.Contains("epc explained", StringComparison.OrdinalIgnoreCase))
+    .Select(r => r with
+    {
+        RelevanceScore = CalculateRelevanceScore(r.Title, r.Snippet)
+    })
+    .OrderByDescending(r => r.RelevanceScore)
+    .ToList();
+    }
 
     public async Task<List<TenderSearchResult>> SearchAsync(string keyword)
     {
@@ -73,24 +128,37 @@ public class TenderSearchService
                 var snippet = item.TryGetProperty("snippet", out var s)
                     ? s.GetString() ?? ""
                     : "";
+                var lowerTitle = title.ToLowerInvariant();
 
+                if (lowerTitle.Contains("complete guide") ||
+                    lowerTitle.Contains("understanding the") ||
+                    lowerTitle.Contains("what is epc") ||
+                    lowerTitle.Contains("epc explained"))
+                {
+                    continue;
+                }
                 if (!string.IsNullOrWhiteSpace(link))
                 {
-                    results.Add(new TenderSearchResult(title, link, snippet));
+
+                    int score = CalculateRelevanceScore(title, snippet);
+                    results.Add(new TenderSearchResult(title, link, snippet, score));
+
                 }
             }
         }
-        _cache.Set(
-            cacheKey,
-            results,
-            TimeSpan.FromHours(24)
-        );
-        return results;
+        var sortedResults = results
+     .OrderByDescending(r => r.RelevanceScore)
+     .ToList();
+
+        _cache.Set(cacheKey, sortedResults, TimeSpan.FromHours(24));
+
+        return sortedResults;
     }
 }
 
 public record TenderSearchResult(
     string Title,
     string Link,
-    string Snippet
+    string Snippet,
+     int RelevanceScore = 0
 );

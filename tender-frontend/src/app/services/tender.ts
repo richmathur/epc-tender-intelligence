@@ -12,6 +12,7 @@ export interface TenderSearchResult {
   title: string;
   link: string;
   snippet: string;
+  relevanceScore: number;
 }
 
 @Injectable({
