@@ -1,3 +1,5 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -16,6 +18,51 @@ builder.Services.AddCors(options =>
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<TenderApi.Services.TenderSearchService>();
 builder.Services.AddHttpClient<TenderApi.Services.OllamaService>();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        {
+            if (!context.Request.Path.Equals(
+                "/api/tenders/search",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return RateLimitPartition.GetNoLimiter("other");
+            }
+
+            return RateLimitPartition.GetFixedWindowLimiter(
+                "search-minute",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 5,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
+        }),
+
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        {
+            if (!context.Request.Path.Equals(
+                "/api/tenders/search",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return RateLimitPartition.GetNoLimiter("other");
+            }
+
+            return RateLimitPartition.GetFixedWindowLimiter(
+                "search-day",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromDays(1),
+                    QueueLimit = 0
+                });
+        })
+    );
+});
 
 var app = builder.Build();
 
@@ -47,6 +94,7 @@ app.MapGet("/weatherforecast", () =>
 })
 .WithName("GetWeatherForecast");
 app.UseCors("AngularApp");
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

@@ -70,11 +70,13 @@ export class Tender implements OnInit {
         console.error('Tender search failed:', err);
 
         if (err.status === 0) {
-          this.searchError.set('Backend API से Connection नहीं हो पाया।');
+          this.searchError.set('Unable to connect to the backend server.');
+        } else if (err.status === 429) {
+          this.searchError.set('Search limit reached. Please try again later.');
         } else if (err.status === 502) {
-          this.searchError.set('Tender Search Service अभी उपलब्ध नहीं है।');
+          this.searchError.set('The tender search service is temporarily unavailable.');
         } else {
-          this.searchError.set('Search में समस्या आई। कृपया दोबारा कोशिश करें।');
+          this.searchError.set('Something went wrong. Please try again.');
         }
 
         this.isSearching.set(false);

@@ -13,6 +13,10 @@ public class TendersController : ControllerBase
     [HttpGet]
     public ActionResult<List<Tender>> GetTenders()
     {
+        if (!IsDevelopment)
+        {
+            return NotFound();
+        }
         var tenders = new List<Tender>
         {
             new Tender
@@ -72,93 +76,93 @@ public class TendersController : ControllerBase
         [FromServices] TenderSearchService searchService, [FromQuery] string industry = "")
     {
         if (!IsDevelopment)
-        return NotFound();
+            return NotFound();
         var results = await searchService.GetSampleResultsAsync();
         return Ok(results);
     }
 
-[HttpGet("test-ai")]
-public async Task<IActionResult> TestAi(
-    [FromServices] TenderApi.Services.OllamaService     ollamaService)
-{
-    if (!IsDevelopment)
-        return NotFound();
-    var result = await ollamaService.ClassifyAsync(
-        "Future of Coal Power Plants in India - Industry News",
-"This article discusses energy trends and the future of coal power generation."
-    );
-
-    return Ok(new
+    [HttpGet("test-ai")]
+    public async Task<IActionResult> TestAi(
+        [FromServices] TenderApi.Services.OllamaService ollamaService)
     {
-       title = "Future of Coal Power Plants in India - Industry News",
-        aiClassification = result
-    });
-}
+        if (!IsDevelopment)
+            return NotFound();
+        var result = await ollamaService.ClassifyAsync(
+            "Future of Coal Power Plants in India - Industry News",
+    "This article discusses energy trends and the future of coal power generation."
+        );
 
-[HttpGet("test-offline-search")]
-public async Task<IActionResult> TestOfflineSearch(
-    [FromServices] TenderApi.Services.TenderSearchService searchService)
-{
-    if (!IsDevelopment)
-        return NotFound();
-
-    var results = await searchService.SearchOfflineAsync();
-    return Ok(results);
-}
-
-[HttpGet("test-ai-results")]
-public async Task<IActionResult> TestAiResults(
-    [FromServices] TenderApi.Services.TenderSearchService searchService,
-    [FromServices] TenderApi.Services.OllamaService ollamaService)
-{
-    if (!IsDevelopment)
-        return NotFound();
-
-    var results = await searchService.GetSampleResultsAsync(
-        minScore: 0);
-
-    var classifiedResults = new List<object>();
-
-    foreach (var tender in results.OrderByDescending(r => r.RelevanceScore)
-    .Take(10))
-    {
-        var classification = await ollamaService.ClassifyAsync(
-            tender.Title,
-            tender.Snippet);
-
-        classifiedResults.Add(new
+        return Ok(new
         {
-            tender.Title,
-            tender.Link,
-            tender.RelevanceScore,
-            AiClassification = classification
+            title = "Future of Coal Power Plants in India - Industry News",
+            aiClassification = result
         });
     }
 
-    return Ok(classifiedResults);
-}
+    [HttpGet("test-offline-search")]
+    public async Task<IActionResult> TestOfflineSearch(
+        [FromServices] TenderApi.Services.TenderSearchService searchService)
+    {
+        if (!IsDevelopment)
+            return NotFound();
 
-[HttpGet("test-portal-domains")]
-public IActionResult TestPortalDomains()
-{
-    if (!IsDevelopment)
-        return NotFound();
-    var results =
-        TenderApi.Services.TenderSearchService.GetPortalDomainTestResults();
+        var results = await searchService.SearchOfflineAsync();
+        return Ok(results);
+    }
 
-    return Ok(results);
-}
+    [HttpGet("test-ai-results")]
+    public async Task<IActionResult> TestAiResults(
+        [FromServices] TenderApi.Services.TenderSearchService searchService,
+        [FromServices] TenderApi.Services.OllamaService ollamaService)
+    {
+        if (!IsDevelopment)
+            return NotFound();
 
-[HttpGet("test-aggregators")]
-public IActionResult TestAggregators()
-{
-    if (!IsDevelopment)
-        return NotFound();
-    var results =
-        TenderApi.Services.TenderSearchService.GetAggregatorTestResults();
+        var results = await searchService.GetSampleResultsAsync(
+            minScore: 0);
 
-    return Ok(results);
-}
+        var classifiedResults = new List<object>();
+
+        foreach (var tender in results.OrderByDescending(r => r.RelevanceScore)
+        .Take(10))
+        {
+            var classification = await ollamaService.ClassifyAsync(
+                tender.Title,
+                tender.Snippet);
+
+            classifiedResults.Add(new
+            {
+                tender.Title,
+                tender.Link,
+                tender.RelevanceScore,
+                AiClassification = classification
+            });
+        }
+
+        return Ok(classifiedResults);
+    }
+
+    [HttpGet("test-portal-domains")]
+    public IActionResult TestPortalDomains()
+    {
+        if (!IsDevelopment)
+            return NotFound();
+        var results =
+            TenderApi.Services.TenderSearchService.GetPortalDomainTestResults();
+
+        return Ok(results);
+    }
+
+    [HttpGet("test-aggregators")]
+    public IActionResult TestAggregators()
+    {
+        if (!IsDevelopment)
+            return NotFound();
+        var results =
+            TenderApi.Services.TenderSearchService.GetAggregatorTestResults();
+
+        return Ok(results);
+    }
 
 
 
