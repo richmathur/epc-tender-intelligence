@@ -99,7 +99,8 @@ public async Task<IActionResult> TestAiResults(
 
     var classifiedResults = new List<object>();
 
-    foreach (var tender in results)
+    foreach (var tender in results.OrderByDescending(r => r.RelevanceScore)
+    .Take(5))
     {
         var classification = await ollamaService.ClassifyAsync(
             tender.Title,

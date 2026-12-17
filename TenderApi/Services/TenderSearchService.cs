@@ -97,7 +97,7 @@ public class TenderSearchService
 
     /// read data from  sample data and return the list of tenders
 
-    public async Task<List<TenderSearchResult>> GetSampleResultsAsync( string industry = "",
+    public async Task<List<TenderSearchResult>> GetSampleResultsAsync(string industry = "",
     int minScore = 50)
     {
         var filePath = Path.Combine(
@@ -134,7 +134,7 @@ public class TenderSearchService
     public async Task<List<TenderSearchResult>> SearchAsync(string keyword, string industry = "")
     {
 
-var cacheKey = $"tender_search_{keyword.Trim().ToLowerInvariant()}_{industry.Trim().ToLowerInvariant()}";
+        var cacheKey = $"tender_search_{keyword.Trim().ToLowerInvariant()}_{industry.Trim().ToLowerInvariant()}";
 
         if (_cache.TryGetValue(cacheKey, out List<TenderSearchResult>? cachedResults)
             && cachedResults != null)
@@ -207,27 +207,27 @@ var cacheKey = $"tender_search_{keyword.Trim().ToLowerInvariant()}_{industry.Tri
             }
         }
 
-for (int i = 0; i < results.Count; i++)
-{
-    try
-    {
-        var classification = await _ollamaService.ClassifyAsync(
-            results[i].Title,
-            results[i].Snippet);
+        for (int i = 0; i < Math.Min(results.Count, 5); i++)
+        {
+            try
+            {
+                var classification = await _ollamaService.ClassifyAsync(
+                    results[i].Title,
+                    results[i].Snippet);
 
-        results[i] = results[i] with
-        {
-            AiClassification = classification
-        };
-    }
-    catch (Exception)
-    {
-        results[i] = results[i] with
-        {
-            AiClassification = "UNCERTAIN"
-        };
-    }
-}
+                results[i] = results[i] with
+                {
+                    AiClassification = classification
+                };
+            }
+            catch (Exception)
+            {
+                results[i] = results[i] with
+                {
+                    AiClassification = "UNCERTAIN"
+                };
+            }
+        }
 
         var sortedResults = results
      .OrderByDescending(r => r.RelevanceScore)
