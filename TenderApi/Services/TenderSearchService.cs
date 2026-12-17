@@ -207,6 +207,10 @@ public class TenderSearchService
             }
         }
 
+        results = results
+            .OrderByDescending(GetAiPriority)
+            .ThenByDescending(r => r.RelevanceScore)
+            .ToList();
         for (int i = 0; i < Math.Min(results.Count, 5); i++)
         {
             try
@@ -238,40 +242,76 @@ public class TenderSearchService
         return sortedResults;
     }
 
-public async Task<List<TenderSearchResult>> SearchOfflineAsync()
-{
-    // Read all sample results without minimum-score filtering.
-    var results = await GetSampleResultsAsync(minScore: 0);
-
-    // Highest keyword relevance first.
-    results = results
-        .OrderByDescending(r => r.RelevanceScore)
-        .ToList();
-
-    // Classify only the top 5 results using Ollama.
-    for (int i = 0; i < Math.Min(results.Count, 5); i++)
+    private static int GetAiPriority(TenderSearchResult result)
     {
-        string classification;
+        var text = $"{result.Title} {result.Snippet}"
+            .ToLowerInvariant();
 
-        try
+        string[] tenderSignals =
         {
-            classification = await _ollamaService.ClassifyAsync(
-                results[i].Title,
-                results[i].Snippet);
-        }
-        catch (Exception)
+        "official tender notice",
+        "invitation for bids",
+        "invitation to tender",
+        "request for proposal",
+        "inviting bids"
+    };
+
+        string[] negativeSignals =
         {
-            classification = "UNCERTAIN";
+        "no invitation for bids",
+        "no procurement notice",
+        "no bids are invited",
+        "not a tender notice"
+    };
+
+        bool hasNegative = negativeSignals.Any(text.Contains);
+        bool hasTenderSignal = tenderSignals.Any(text.Contains);
+
+        int priority = result.RelevanceScore;
+
+        if (hasTenderSignal && !hasNegative)
+        {
+            priority += 100;
         }
 
-        results[i] = results[i] with
-        {
-            AiClassification = classification
-        };
+        return priority;
     }
 
-    return results;
-}
+    public async Task<List<TenderSearchResult>> SearchOfflineAsync()
+    {
+        // Read all sample results without minimum-score filtering.
+        var results = await GetSampleResultsAsync(minScore: 0);
+
+        // Highest keyword relevance first.
+        results = results
+          .OrderByDescending(GetAiPriority)
+          .ThenByDescending(r => r.RelevanceScore)
+          .ToList();
+
+        // Classify only the top 5 results using Ollama.
+        for (int i = 0; i < Math.Min(results.Count, 5); i++)
+        {
+            string classification;
+
+            try
+            {
+                classification = await _ollamaService.ClassifyAsync(
+                    results[i].Title,
+                    results[i].Snippet);
+            }
+            catch (Exception)
+            {
+                classification = "UNCERTAIN";
+            }
+
+            results[i] = results[i] with
+            {
+                AiClassification = classification
+            };
+        }
+
+        return results;
+    }
 
 }
 
