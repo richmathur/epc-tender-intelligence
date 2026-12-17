@@ -15,6 +15,11 @@ export interface TenderSearchResult {
   relevanceScore: number;
   verificationStatus: string;
   aiClassification?: string;
+  issuingAuthority?: string | null;
+submissionDeadline?: string | null;
+country?: string | null;
+officialTenderUrl?: string | null;
+isKnownOfficialPortalLink?: boolean;
 }
 
 @Injectable({

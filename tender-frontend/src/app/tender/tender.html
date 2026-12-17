@@ -42,31 +42,27 @@
     Test Offline Search Pipeline (Dev Only)
   </button>
 
-<div class="mb-3">
-  <label class="form-label fw-semibold">
-    AI Classification Filter
-  </label>
+  <div class="mb-3">
+    <label class="form-label fw-semibold"> AI Classification Filter </label>
 
-  <select
-    class="form-select w-auto"
-    [value]="aiFilter()"
-    (change)="aiFilter.set($any($event.target).value)">
+    <select
+      class="form-select w-auto"
+      [value]="aiFilter()"
+      (change)="aiFilter.set($any($event.target).value)"
+    >
+      <option value="ALL">All Results</option>
+      <option value="TENDER">AI: Tender</option>
+      <option value="NEWS">AI: News</option>
+      <option value="UNCERTAIN">AI: Uncertain</option>
+      <option value="NOT_ANALYZED">Not Analyzed</option>
+    </select>
 
-    <option value="ALL">All Results</option>
-    <option value="TENDER">AI: Tender</option>
-    <option value="NEWS">AI: News</option>
-    <option value="UNCERTAIN">AI: Uncertain</option>
-    <option value="NOT_ANALYZED">Not Analyzed</option>
-  </select>
-
-@if (hasSearched()) {
-  <p class="text-muted mt-2">
-    Showing {{ filteredRealTenders.length }}
-    of {{ realTenders().length }} results
-  </p>
-}
-</div>
-
+    @if (hasSearched()) {
+      <p class="text-muted mt-2">
+        Showing {{ filteredRealTenders.length }} of {{ realTenders().length }} results
+      </p>
+    }
+  </div>
 </div>
 
 @if (realTenders().length > 0) {
@@ -95,6 +91,38 @@
                 </span>
               </p>
 
+              @if (result.issuingAuthority) {
+                <p class="mb-1">
+                  <strong>Issuing Authority:</strong>
+                  {{ result.issuingAuthority }}
+                </p>
+              }
+
+              @if (result.submissionDeadline) {
+                <p class="mb-1">
+                  <strong>Bid Deadline:</strong>
+                  {{ result.submissionDeadline }}
+                </p>
+              }
+
+              @if (result.country) {
+                <p class="mb-1">
+                  <strong>Country:</strong>
+                  {{ result.country }}
+                </p>
+              }
+
+              @if (result.officialTenderUrl) {
+                <a
+                  class="btn btn-outline-success btn-sm mb-2"
+                  [href]="result.officialTenderUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View Official Tender Notice
+                </a>
+              }
+
               @if (result.aiClassification) {
                 <p class="mb-2">
                   <span
@@ -118,6 +146,11 @@
                   {{ result.verificationStatus || 'Not Verified' }}
                 </span>
               </p>
+              @if (result.isKnownOfficialPortalLink) {
+                <span class="badge bg-info text-dark ms-2"> Known Official Portal Domain </span>
+              } @else {
+                <span class="badge bg-secondary ms-2"> Source Domain Not Recognized </span>
+              }
               <a
                 [href]="result.link"
                 target="_blank"

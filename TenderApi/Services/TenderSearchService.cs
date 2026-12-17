@@ -201,7 +201,7 @@ public class TenderSearchService
                 {
 
                     int score = CalculateRelevanceScore(title, snippet, industry);
-                    results.Add(new TenderSearchResult(title, link, snippet, score));
+                    results.Add(new TenderSearchResult(title, link, snippet, score, IsKnownOfficialPortalLink: IsKnownOfficialPortal(link)));
 
                 }
             }
@@ -281,6 +281,12 @@ public class TenderSearchService
     {
         // Read all sample results without minimum-score filtering.
         var results = await GetSampleResultsAsync(minScore: 0);
+        results = results
+    .Select(r => r with
+    {
+        IsKnownOfficialPortalLink = IsKnownOfficialPortal(r.Link)
+    })
+    .ToList();
 
         // Highest keyword relevance first.
         results = results
@@ -313,6 +319,27 @@ public class TenderSearchService
         return results;
     }
 
+private static bool IsKnownOfficialPortal(string? url)
+{
+    if (string.IsNullOrWhiteSpace(url) ||
+        !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+        uri.Scheme != Uri.UriSchemeHttps)
+    {
+        return false;
+    }
+
+    string[] officialDomains =
+    {
+        "eprocure.gov.in",
+        "etenders.gov.in",
+        "tenders.go.ke"
+    };
+
+    return officialDomains.Any(domain =>
+        uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
+        uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
+}
+
 }
 
 public record TenderSearchResult(
@@ -321,5 +348,10 @@ public record TenderSearchResult(
     string Snippet,
      int RelevanceScore = 0,
       string VerificationStatus = "Not Verified",
-       string? AiClassification = null
+       string? AiClassification = null,
+         string? IssuingAuthority = null,
+    DateOnly? SubmissionDeadline = null,
+    string? Country = null,
+    string? OfficialTenderUrl = null,
+    bool IsKnownOfficialPortalLink = false
        );
