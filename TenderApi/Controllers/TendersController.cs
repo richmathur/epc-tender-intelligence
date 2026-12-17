@@ -45,7 +45,8 @@ public class TendersController : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> SearchTenders(
         [FromQuery] string keyword,
-        [FromServices] TenderSearchService searchService)
+        [FromServices] TenderSearchService searchService,
+        [FromQuery] string industry = "")
     {
         if (string.IsNullOrWhiteSpace(keyword))
         {
@@ -54,7 +55,7 @@ public class TendersController : ControllerBase
 
         try
         {
-            var results = await searchService.SearchAsync(keyword);
+            var results = await searchService.SearchAsync(keyword, industry);
             return Ok(results);
         }
         catch (Exception ex)
@@ -66,11 +67,56 @@ public class TendersController : ControllerBase
 
     [HttpGet("test-search")]
     public async Task<IActionResult> TestSearch(
-        [FromServices] TenderSearchService searchService)
+        [FromServices] TenderSearchService searchService, [FromQuery] string industry = "")
     {
         var results = await searchService.GetSampleResultsAsync();
         return Ok(results);
     }
+
+[HttpGet("test-ai")]
+public async Task<IActionResult> TestAi(
+    [FromServices] TenderApi.Services.OllamaService     ollamaService)
+{
+    var result = await ollamaService.ClassifyAsync(
+        "Future of Coal Power Plants in India - Industry News",
+"This article discusses energy trends and the future of coal power generation."
+    );
+
+    return Ok(new
+    {
+       title = "Future of Coal Power Plants in India - Industry News",
+        aiClassification = result
+    });
+}
+
+[HttpGet("test-ai-results")]
+public async Task<IActionResult> TestAiResults(
+    [FromServices] TenderApi.Services.TenderSearchService searchService,
+    [FromServices] TenderApi.Services.OllamaService ollamaService)
+{
+    var results = await searchService.GetSampleResultsAsync(
+        minScore: 0);
+
+    var classifiedResults = new List<object>();
+
+    foreach (var tender in results)
+    {
+        var classification = await ollamaService.ClassifyAsync(
+            tender.Title,
+            tender.Snippet);
+
+        classifiedResults.Add(new
+        {
+            tender.Title,
+            tender.Link,
+            tender.RelevanceScore,
+            AiClassification = classification
+        });
+    }
+
+    return Ok(classifiedResults);
+}
+
 
 
 }

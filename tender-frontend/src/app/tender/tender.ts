@@ -22,6 +22,7 @@ export class Tender implements OnInit {
   hasSearched = signal(false);
   @Input() selectedRegion = '';
   @Input() selectedIndustry = ''; 
+  resultSource = signal<'demo' | 'live'>('live');
   constructor(private tenderService: TenderService) {}
 
   ngOnInit() {
@@ -56,12 +57,15 @@ export class Tender implements OnInit {
   this.selectedRegion
 ].filter(Boolean).join(' ');
 
-this.tenderService.searchTenders(searchQuery).subscribe({
+this.tenderService.searchTenders(
+  searchQuery,
+  this.selectedIndustry
+).subscribe({
       next: (results) => {
         const uniqueResults = results.filter(
           (result, index, array) => array.findIndex((item) => item.link === result.link) === index
         );
-
+this.resultSource.set('live');
         this.realTenders.set(uniqueResults);
         this.isSearching.set(false);
       },
@@ -72,6 +76,18 @@ this.tenderService.searchTenders(searchQuery).subscribe({
       },
     });
   }
+  loadSampleResults() {
+  this.tenderService.getSampleSearchResults().subscribe({
+    next: (results) => {
+      this.resultSource.set('demo');
+
+      this.realTenders.set(results);
+    },
+    error: (error) => {
+      console.error('Sample results failed:', error);
+    }
+  });
+}
   viewDetails(tender: any) {
     this.selectedTender = tender;
   }
@@ -95,4 +111,23 @@ this.tenderService.searchTenders(searchQuery).subscribe({
       return matchesKeyword && matchesState;
     });
   }
+
+loadAiResults() {
+  this.isSearching.set(true);
+  this.searchError.set('');
+  this.hasSearched.set(true);
+  this.resultSource.set('demo');
+
+  this.tenderService.getAiTestResults().subscribe({
+    next: (results) => {
+      this.realTenders.set(results);
+      this.isSearching.set(false);
+    },
+    error: () => {
+      this.searchError.set('AI results load नहीं हो पाए।');
+      this.isSearching.set(false);
+    }
+  });
+}
+
 }

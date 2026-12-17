@@ -13,6 +13,8 @@ export interface TenderSearchResult {
   link: string;
   snippet: string;
   relevanceScore: number;
+  verificationStatus: string;
+  aiClassification?: string;
 }
 
 @Injectable({
@@ -27,10 +29,22 @@ export class TenderService {
     return this.http.get<TenderData[]>(this.apiUrl);
   }
 
-searchTenders(keyword: string) {
+searchTenders(keyword: string, industry: string = '') {
   return this.http.get<TenderSearchResult[]>(
     `${this.apiUrl}/search`,
-    { params: { keyword } }
+    { params: { keyword, industry } }
+  );
+}
+//get test data of local json
+getSampleSearchResults() {
+  return this.http.get<TenderSearchResult[]>(
+    `${this.apiUrl}/test-search`
+  );
+}
+
+getAiTestResults() {
+  return this.http.get<TenderSearchResult[]>(
+    `${this.apiUrl}/test-ai-results`
   );
 }
 

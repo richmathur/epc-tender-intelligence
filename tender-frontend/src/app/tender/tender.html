@@ -19,9 +19,30 @@
     <div class="alert alert-info">No internet search results found.</div>
   </div>
 }
+<div class="container mt-3">
+  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadSampleResults()">
+    Load Sample Data (Dev Only)
+  </button>
+
+<button
+  type="button"
+  class="btn btn-outline-primary btn-sm ms-2"
+  (click)="loadAiResults()"
+  [disabled]="isSearching()">
+  Test Ollama AI (Dev Only)
+</button>
+</div>
+
 @if (realTenders().length > 0) {
   <div class="container my-5">
-    <h3 class="mb-3">Internet Tender Search Results</h3>
+    <h3 class="mb-3">
+      @if (resultSource() === 'demo') {
+        EPC Tender Search Results (Demo/Test)
+      } @else {
+        Internet EPC Tender Search Results
+      }
+    </h3>
+
 
     <div class="row">
       @for (result of realTenders(); track result.link) {
@@ -38,7 +59,18 @@
                   EPC Relevance: {{ result.relevanceScore ?? 0 }}/100
                 </span>
               </p>
-
+              @if (result.aiClassification) {
+                <p class="mb-2">
+                  <span class="badge bg-info text-dark">
+                    AI Classification: {{ result.aiClassification }}
+                  </span>
+                </p>
+              }
+              <p class="mb-2">
+                <span class="badge bg-warning text-dark">
+                  {{ result.verificationStatus || 'Not Verified' }}
+                </span>
+              </p>
               <a
                 [href]="result.link"
                 target="_blank"

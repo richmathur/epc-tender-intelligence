@@ -8,15 +8,66 @@ public class TenderSearchService
 {
     private readonly HttpClient _httpClient;
     private readonly IMemoryCache _cache;
+    private readonly OllamaService _ollamaService;
 
-    public TenderSearchService(HttpClient httpClient, IMemoryCache cache)
+    public TenderSearchService(HttpClient httpClient, IMemoryCache cache, OllamaService ollamaService)
     {
         _httpClient = httpClient;
         _cache = cache;
+        _ollamaService = ollamaService;
     }
+    //Industry-specific Relevance Scoring by adding keywords related to the industry and tendering process. The scoring system is designed to prioritize tenders that are more relevant to the user's search query, especially those that contain specific phrases or keywords commonly associated with tenders and procurement processes.
+
+    private string[] GetIndustryKeywords(string industry)
+    {
+        return industry.ToLowerInvariant() switch
+        {
+            "oil and gas" => new[]
+            {
+            "refinery", "pipeline", "gas processing",
+            "lng", "offshore", "oil and gas"
+        },
+
+            "thermal power" => new[]
+            {
+            "thermal power", "power plant",
+            "boiler", "turbine", "coal power"
+        },
+
+            "fertilizers" => new[]
+            {
+            "fertilizer", "ammonia", "urea plant"
+        },
+
+            "petrochemicals" => new[]
+            {
+            "petrochemical", "ethylene", "polymer plant"
+        },
+            "metals and minerals" => new[]
+            {
+    "steel plant", "mining", "mineral processing",
+    "aluminium smelter", "iron ore", "copper plant"
+},
+
+            "semiconductors" => new[]
+            {
+    "semiconductor", "chip fabrication",
+    "wafer fab", "cleanroom", "semiconductor plant"
+},
+
+            "process plants" => new[]
+            {
+    "process plant", "industrial plant",
+    "chemical processing", "plant construction"
+},
+            _ => Array.Empty<string>()
+        };
+    }
+
+
     //calculate sample data scoring
 
-    private int CalculateRelevanceScore(string title, string snippet)
+    private int CalculateRelevanceScore(string title, string snippet, string industry = "")
     {
         var text = $"{title} {snippet}".ToLowerInvariant();
         int score = 0;
@@ -32,13 +83,22 @@ public class TenderSearchService
         if (text.Contains("petrochemical")) score += 20;
         if (text.Contains("fertilizer")) score += 20;
 
+        var industryKeywords = GetIndustryKeywords(industry);
+
+        int matchedKeywords = industryKeywords.Count(
+            word => text.Contains(word, StringComparison.OrdinalIgnoreCase)
+        );
+
+        score += Math.Min(matchedKeywords * 15, 45);
+
         return Math.Min(score, 100);
     }
 
 
     /// read data from  sample data and return the list of tenders
 
-    public async Task<List<TenderSearchResult>> GetSampleResultsAsync()
+    public async Task<List<TenderSearchResult>> GetSampleResultsAsync( string industry = "",
+    int minScore = 50)
     {
         var filePath = Path.Combine(
             Directory.GetCurrentDirectory(),
@@ -64,17 +124,17 @@ public class TenderSearchService
         !r.Title.Contains("epc explained", StringComparison.OrdinalIgnoreCase))
     .Select(r => r with
     {
-        RelevanceScore = CalculateRelevanceScore(r.Title, r.Snippet)
+        RelevanceScore = CalculateRelevanceScore(r.Title, r.Snippet, industry)
     })
+    .Where(r => r.RelevanceScore >= minScore)
     .OrderByDescending(r => r.RelevanceScore)
     .ToList();
     }
 
-    public async Task<List<TenderSearchResult>> SearchAsync(string keyword)
+    public async Task<List<TenderSearchResult>> SearchAsync(string keyword, string industry = "")
     {
 
-
-        var cacheKey = $"tender_search_{keyword.Trim().ToLowerInvariant()}";
+var cacheKey = $"tender_search_{keyword.Trim().ToLowerInvariant()}_{industry.Trim().ToLowerInvariant()}";
 
         if (_cache.TryGetValue(cacheKey, out List<TenderSearchResult>? cachedResults)
             && cachedResults != null)
@@ -140,12 +200,35 @@ public class TenderSearchService
                 if (!string.IsNullOrWhiteSpace(link))
                 {
 
-                    int score = CalculateRelevanceScore(title, snippet);
+                    int score = CalculateRelevanceScore(title, snippet, industry);
                     results.Add(new TenderSearchResult(title, link, snippet, score));
 
                 }
             }
         }
+
+for (int i = 0; i < results.Count; i++)
+{
+    try
+    {
+        var classification = await _ollamaService.ClassifyAsync(
+            results[i].Title,
+            results[i].Snippet);
+
+        results[i] = results[i] with
+        {
+            AiClassification = classification
+        };
+    }
+    catch (Exception)
+    {
+        results[i] = results[i] with
+        {
+            AiClassification = "UNCERTAIN"
+        };
+    }
+}
+
         var sortedResults = results
      .OrderByDescending(r => r.RelevanceScore)
      .ToList();
@@ -160,5 +243,7 @@ public record TenderSearchResult(
     string Title,
     string Link,
     string Snippet,
-     int RelevanceScore = 0
-);
+     int RelevanceScore = 0,
+      string VerificationStatus = "Not Verified",
+       string? AiClassification = null
+       );

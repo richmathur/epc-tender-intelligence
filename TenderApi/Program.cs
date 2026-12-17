@@ -15,6 +15,7 @@ builder.Services.AddCors(options =>
 });
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<TenderApi.Services.TenderSearchService>();
+builder.Services.AddHttpClient<TenderApi.Services.OllamaService>();
 
 var app = builder.Build();
 
