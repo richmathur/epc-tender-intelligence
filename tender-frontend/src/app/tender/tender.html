@@ -20,6 +20,7 @@
   </div>
 }
 <div class="container mt-3">
+  @if (!isProduction) {
   <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadSampleResults()">
     Load Sample Data (Dev Only)
   </button>
@@ -41,7 +42,7 @@
   >
     Test Offline Search Pipeline (Dev Only)
   </button>
-
+}
   <div class="mb-3">
     <label class="form-label fw-semibold"> AI Classification Filter </label>
 
@@ -146,11 +147,19 @@
                   {{ result.verificationStatus || 'Not Verified' }}
                 </span>
               </p>
-              @if (result.isKnownOfficialPortalLink) {
-                <span class="badge bg-info text-dark ms-2"> Known Official Portal Domain </span>
-              } @else {
-                <span class="badge bg-secondary ms-2"> Source Domain Not Recognized </span>
-              }
+              <div class="mb-2">
+                @if (result.isKnownOfficialPortalLink) {
+                  <span class="badge bg-info text-dark"> Known Official Portal Domain </span>
+                } @else {
+                  <span class="badge bg-secondary"> Source Domain Not Recognized </span>
+                }
+                @if (result.isTenderAggregator) {
+                  <div class="mb-2">
+                    <span class="badge bg-secondary"> Third-Party Tender Aggregator </span>
+                  </div>
+                }
+              </div>
+
               <a
                 [href]="result.link"
                 target="_blank"
@@ -170,6 +179,8 @@
     </div>
   </div>
 }
+@if(!isProduction) {
+
 <div class="container my-5">
   <h3 class="mb-4">Demo Tenders (Sample Data)</h3>
 
@@ -213,7 +224,7 @@
     }
   </div>
 </div>
-
+}
 @if (selectedTender) {
   <div class="modal-backdrop fade show"></div>
 

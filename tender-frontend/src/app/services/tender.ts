@@ -20,6 +20,7 @@ submissionDeadline?: string | null;
 country?: string | null;
 officialTenderUrl?: string | null;
 isKnownOfficialPortalLink?: boolean;
+isTenderAggregator?: boolean;
 }
 
 @Injectable({

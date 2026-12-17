@@ -2,12 +2,14 @@
 using Microsoft.AspNetCore.Mvc;
 using TenderApi.Models;
 using TenderApi.Services;
+
 namespace TenderApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 public class TendersController : ControllerBase
 {
+    private bool IsDevelopment => HttpContext.RequestServices.GetService<IWebHostEnvironment>()?.IsDevelopment() ?? false;
     [HttpGet]
     public ActionResult<List<Tender>> GetTenders()
     {
@@ -69,6 +71,8 @@ public class TendersController : ControllerBase
     public async Task<IActionResult> TestSearch(
         [FromServices] TenderSearchService searchService, [FromQuery] string industry = "")
     {
+        if (!IsDevelopment)
+        return NotFound();
         var results = await searchService.GetSampleResultsAsync();
         return Ok(results);
     }
@@ -77,6 +81,8 @@ public class TendersController : ControllerBase
 public async Task<IActionResult> TestAi(
     [FromServices] TenderApi.Services.OllamaService     ollamaService)
 {
+    if (!IsDevelopment)
+        return NotFound();
     var result = await ollamaService.ClassifyAsync(
         "Future of Coal Power Plants in India - Industry News",
 "This article discusses energy trends and the future of coal power generation."
@@ -93,6 +99,9 @@ public async Task<IActionResult> TestAi(
 public async Task<IActionResult> TestOfflineSearch(
     [FromServices] TenderApi.Services.TenderSearchService searchService)
 {
+    if (!IsDevelopment)
+        return NotFound();
+
     var results = await searchService.SearchOfflineAsync();
     return Ok(results);
 }
@@ -102,6 +111,9 @@ public async Task<IActionResult> TestAiResults(
     [FromServices] TenderApi.Services.TenderSearchService searchService,
     [FromServices] TenderApi.Services.OllamaService ollamaService)
 {
+    if (!IsDevelopment)
+        return NotFound();
+
     var results = await searchService.GetSampleResultsAsync(
         minScore: 0);
 
@@ -124,6 +136,28 @@ public async Task<IActionResult> TestAiResults(
     }
 
     return Ok(classifiedResults);
+}
+
+[HttpGet("test-portal-domains")]
+public IActionResult TestPortalDomains()
+{
+    if (!IsDevelopment)
+        return NotFound();
+    var results =
+        TenderApi.Services.TenderSearchService.GetPortalDomainTestResults();
+
+    return Ok(results);
+}
+
+[HttpGet("test-aggregators")]
+public IActionResult TestAggregators()
+{
+    if (!IsDevelopment)
+        return NotFound();
+    var results =
+        TenderApi.Services.TenderSearchService.GetAggregatorTestResults();
+
+    return Ok(results);
 }
 
 

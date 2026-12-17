@@ -1,7 +1,7 @@
 import { Component, Input, signal } from '@angular/core';
 import { OnInit, inject } from '@angular/core';
 import { TenderService, TenderData, TenderSearchResult } from '../services/tender';
-
+import { isDevMode } from '@angular/core';
 @Component({
   selector: 'app-tender',
   imports: [],
@@ -9,6 +9,7 @@ import { TenderService, TenderData, TenderSearchResult } from '../services/tende
   styleUrl: './tender.css',
 })
 export class Tender implements OnInit {
+  readonly isProduction = !isDevMode();
   @Input() searchText = '';
   @Input() selectedState = '';
   selectedTender: any = null;
@@ -21,7 +22,7 @@ export class Tender implements OnInit {
   searchError = signal('');
   hasSearched = signal(false);
   @Input() selectedRegion = '';
-  @Input() selectedIndustry = ''; 
+  @Input() selectedIndustry = '';
   resultSource = signal<'demo' | 'live'>('live');
   constructor(private tenderService: TenderService) {}
 
@@ -51,43 +52,47 @@ export class Tender implements OnInit {
     this.searchError.set('');
     this.realTenders.set([]);
 
-    const searchQuery = [
-  keyword.trim(),
-  this.selectedIndustry,
-  this.selectedRegion
-].filter(Boolean).join(' ');
+    const searchQuery = [keyword.trim(), this.selectedIndustry, this.selectedRegion]
+      .filter(Boolean)
+      .join(' ');
 
-this.tenderService.searchTenders(
-  searchQuery,
-  this.selectedIndustry
-).subscribe({
+    this.tenderService.searchTenders(searchQuery, this.selectedIndustry).subscribe({
       next: (results) => {
         const uniqueResults = results.filter(
           (result, index, array) => array.findIndex((item) => item.link === result.link) === index
         );
-this.resultSource.set('live');
+        this.resultSource.set('live');
         this.realTenders.set(uniqueResults);
         this.isSearching.set(false);
       },
-      error: (error) => {
-        console.error('Real tender search failed:', error);
-        this.searchError.set('Unable to search tenders. Please try again.');
+
+      error: (err) => {
+        console.error('Tender search failed:', err);
+
+        if (err.status === 0) {
+          this.searchError.set('Backend API से Connection नहीं हो पाया।');
+        } else if (err.status === 502) {
+          this.searchError.set('Tender Search Service अभी उपलब्ध नहीं है।');
+        } else {
+          this.searchError.set('Search में समस्या आई। कृपया दोबारा कोशिश करें।');
+        }
+
         this.isSearching.set(false);
       },
     });
   }
   loadSampleResults() {
-  this.tenderService.getSampleSearchResults().subscribe({
-    next: (results) => {
-      this.resultSource.set('demo');
+    this.tenderService.getSampleSearchResults().subscribe({
+      next: (results) => {
+        this.resultSource.set('demo');
 
-      this.realTenders.set(results);
-    },
-    error: (error) => {
-      console.error('Sample results failed:', error);
-    }
-  });
-}
+        this.realTenders.set(results);
+      },
+      error: (error) => {
+        console.error('Sample results failed:', error);
+      },
+    });
+  }
   viewDetails(tender: any) {
     this.selectedTender = tender;
   }
@@ -112,61 +117,55 @@ this.resultSource.set('live');
     });
   }
 
-loadAiResults() {
-  this.isSearching.set(true);
-  this.searchError.set('');
-  this.hasSearched.set(true);
-  this.resultSource.set('demo');
+  loadAiResults() {
+    this.isSearching.set(true);
+    this.searchError.set('');
+    this.hasSearched.set(true);
+    this.resultSource.set('demo');
 
-  this.tenderService.getAiTestResults().subscribe({
-    next: (results) => {
-      this.realTenders.set(results);
-      this.isSearching.set(false);
-    },
-    error: () => {
-      this.searchError.set('AI results load नहीं हो पाए।');
-      this.isSearching.set(false);
-    }
-  });
-}
-
-loadOfflineSearchResults() {
-  this.isSearching.set(true);
-  this.searchError.set('');
-  this.hasSearched.set(true);
-  this.resultSource.set('demo');
-
-  this.tenderService.getOfflineSearchResults().subscribe({
-    next: (results) => {
-      this.realTenders.set(results);
-      this.isSearching.set(false);
-    },
-    error: () => {
-      this.searchError.set('Offline search results load नहीं हुए।');
-      this.isSearching.set(false);
-    }
-  });
-}
-
-aiFilter = signal('ALL');
-
-get filteredRealTenders() {
-  const filter = this.aiFilter();
-
-  if (filter === 'ALL') {
-    return this.realTenders();
+    this.tenderService.getAiTestResults().subscribe({
+      next: (results) => {
+        this.realTenders.set(results);
+        this.isSearching.set(false);
+      },
+      error: () => {
+        this.searchError.set('AI results load नहीं हो पाए।');
+        this.isSearching.set(false);
+      },
+    });
   }
 
-  if (filter === 'NOT_ANALYZED') {
-    return this.realTenders().filter(
-      result => !result.aiClassification
-    );
+  loadOfflineSearchResults() {
+    this.isSearching.set(true);
+    this.searchError.set('');
+    this.hasSearched.set(true);
+    this.resultSource.set('demo');
+
+    this.tenderService.getOfflineSearchResults().subscribe({
+      next: (results) => {
+        this.realTenders.set(results);
+        this.isSearching.set(false);
+      },
+      error: () => {
+        this.searchError.set('Offline search results load नहीं हुए।');
+        this.isSearching.set(false);
+      },
+    });
   }
 
-  return this.realTenders().filter(
-    result => result.aiClassification === filter
-  );
-}
+  aiFilter = signal('ALL');
 
+  get filteredRealTenders() {
+    const filter = this.aiFilter();
 
+    if (filter === 'ALL') {
+      return this.realTenders();
+    }
+
+    if (filter === 'NOT_ANALYZED') {
+      return this.realTenders().filter((result) => !result.aiClassification);
+    }
+
+    return this.realTenders().filter((result) => result.aiClassification === filter);
+  }
 }

@@ -201,11 +201,25 @@ public class TenderSearchService
                 {
 
                     int score = CalculateRelevanceScore(title, snippet, industry);
-                    results.Add(new TenderSearchResult(title, link, snippet, score, IsKnownOfficialPortalLink: IsKnownOfficialPortal(link)));
+
+                    bool isOfficialDomain = IsKnownOfficialPortal(link);
+
+                    results.Add(new TenderSearchResult(
+                        title,
+                        link,
+                        snippet,
+                        score,
+                        VerificationStatus: isOfficialDomain
+                            ? "Verification Pending"
+                            : "Not Verified",
+                        IsKnownOfficialPortalLink: isOfficialDomain,IsTenderAggregator: IsTenderListingPage(link)
+                    ));
+
 
                 }
             }
         }
+
 
         results = results
             .OrderByDescending(GetAiPriority)
@@ -284,7 +298,8 @@ public class TenderSearchService
         results = results
     .Select(r => r with
     {
-        IsKnownOfficialPortalLink = IsKnownOfficialPortal(r.Link)
+        IsKnownOfficialPortalLink = IsKnownOfficialPortal(r.Link),
+         IsTenderAggregator = IsTenderListingPage(r.Link)
     })
     .ToList();
 
@@ -319,26 +334,79 @@ public class TenderSearchService
         return results;
     }
 
-private static bool IsKnownOfficialPortal(string? url)
-{
-    if (string.IsNullOrWhiteSpace(url) ||
-        !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
-        uri.Scheme != Uri.UriSchemeHttps)
+    private static bool IsKnownOfficialPortal(string? url)
     {
-        return false;
-    }
+        if (string.IsNullOrWhiteSpace(url) ||
+            !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps)
+        {
+            return false;
+        }
 
-    string[] officialDomains =
-    {
+        string[] officialDomains =
+        {
         "eprocure.gov.in",
         "etenders.gov.in",
         "tenders.go.ke"
     };
 
-    return officialDomains.Any(domain =>
+        return officialDomains.Any(domain =>
+            uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static object GetPortalDomainTestResults()
+    {
+        string[] testUrls =
+        {
+        "https://eprocure.gov.in/example",
+        "https://sub.eprocure.gov.in/example",
+        "https://eprocure.gov.in.fake.com/example",
+        "http://eprocure.gov.in/example",
+        "https://example.com/tender",
+        "not-a-valid-url"
+    };
+
+        return testUrls.Select(url => new
+        {
+            Url = url,
+            IsKnownOfficialPortal = IsKnownOfficialPortal(url)
+        }).ToList();
+    }
+
+private static bool IsTenderListingPage(string url)
+{
+    if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        return false;
+
+    string[] listingDomains =
+    {
+        "tendersinfo.com",
+        "tendernews.com"
+    };
+
+    return listingDomains.Any(domain =>
         uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
         uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
 }
+
+public static object GetAggregatorTestResults()
+{
+    string[] urls =
+    {
+        "https://tendersinfo.com/global-thermal-power-plant-tenders.php",
+        "https://tendernews.com/tenders/latest-tender/epc-of-captive-power-plants.html",
+        "https://eprocure.gov.in/epublish/app",
+        "https://example.com/tender"
+    };
+
+    return urls.Select(url => new
+    {
+        Url = url,
+        IsTenderAggregator = IsTenderListingPage(url)
+    }).ToList();
+}
+
 
 }
 
@@ -353,5 +421,6 @@ public record TenderSearchResult(
     DateOnly? SubmissionDeadline = null,
     string? Country = null,
     string? OfficialTenderUrl = null,
-    bool IsKnownOfficialPortalLink = false
+    bool IsKnownOfficialPortalLink = false,
+    bool IsTenderAggregator = false
        );

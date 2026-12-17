@@ -1,9 +1,12 @@
-
 [
   {
     "title": "Thermal Power Plant EPC Tender in India",
-    "link": "https://example.com/tender-1",
-    "snippet": "Invitation for bids for engineering procurement and construction of an 800 MW thermal power plant in India."
+ "link": "https://tendersinfo.com/global-thermal-power-plant-tenders.php",
+    "snippet": "Invitation for bids for engineering procurement and construction of an 800 MW thermal power plant in India.",
+    "submissionDeadline": "2027-01-15",
+    "country": "India",
+    "officialTenderUrl": null,
+    "issuingAuthority": "Sample Power Authority (Demo Only)" 
   },
   {
     "title": "Oil and Gas Processing Plant EPC Tender in Saudi Arabia",
