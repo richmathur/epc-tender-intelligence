@@ -1,18 +1,53 @@
 
 [
   {
-    "title": "Thermal Power Plant EPC Tender",
+    "title": "Thermal Power Plant EPC Tender in India",
     "link": "https://example.com/tender-1",
-    "snippet": "Invitation for bids for engineering procurement construction of a thermal power plant in India."
+    "snippet": "Invitation for bids for engineering procurement and construction of an 800 MW thermal power plant in India."
   },
   {
-    "title": "Oil and Gas EPC Project in Saudi Arabia",
+    "title": "Oil and Gas Processing Plant EPC Tender in Saudi Arabia",
     "link": "https://example.com/tender-2",
-    "snippet": "Request for proposal for oil and gas processing plant construction."
+    "snippet": "Request for proposal inviting qualified EPC contractors to bid for construction of a gas processing facility."
   },
   {
-    "title": "The Complete Guide to EPC Procurement",
+    "title": "Steel Manufacturing Plant Construction Tender",
+    "link": "https://example.com/tender-3",
+    "snippet": "Official tender notice inviting bids for engineering, procurement and construction of a new steel plant."
+  },
+  {
+    "title": "Fertilizer and Ammonia Plant EPC Contract",
+    "link": "https://example.com/tender-4",
+    "snippet": "Invitation to tender for design, engineering, procurement and construction of an ammonia and urea production plant."
+  },
+  {
+    "title": "India Announces New Thermal Power Policy",
+    "link": "https://example.com/news-1",
+    "snippet": "News report discusses government energy policy changes and future thermal power generation plans. No bids are invited."
+  },
+  {
+    "title": "Global Oil and Gas Industry Market Outlook",
+    "link": "https://example.com/news-2",
+    "snippet": "Industry news article examines market trends, oil prices and investment forecasts. This is not a tender notice."
+  },
+  {
+    "title": "Africa Steel Industry Investment News",
+    "link": "https://example.com/news-3",
+    "snippet": "News coverage of possible future steel manufacturing investments. No procurement notice or invitation for bids has been issued."
+  },
+  {
+    "title": "How EPC Contracts Work in Industrial Construction",
     "link": "https://example.com/article-1",
-    "snippet": "Learn about EPC contracts and procurement processes."
-  }]
-
+    "snippet": "Educational article explaining engineering, procurement and construction project delivery methods."
+  },
+  {
+    "title": "Best Practices for Petrochemical Plant Engineering",
+    "link": "https://example.com/article-2",
+    "snippet": "Informational guide discussing process plant design, safety and engineering practices, without any tender invitation."
+  },
+  {
+    "title": "Upcoming Industrial Project in the Middle East",
+    "link": "https://example.com/uncertain-1",
+    "snippet": "A new industrial facility is reportedly being planned. Procurement details and bidding status are not available."
+  }
+]

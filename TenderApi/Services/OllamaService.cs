@@ -17,23 +17,84 @@ public class OllamaService
 
     public async Task<string> ClassifyAsync(string title, string snippet)
     {
+        var text = $"{title} {snippet}".ToLowerInvariant();
+
+        
+string[] negativeSignals =
+{
+    "no invitation for bids",
+    "no procurement notice",
+    "no bids are invited",
+    "not a tender notice",
+    "no tender has been issued"
+};
+
+if (negativeSignals.Any(text.Contains))
+{
+    return "NEWS";
+}
+
+        string[] tenderSignals =
+{
+    "invitation for bids",
+    "invitation to tender",
+    "request for proposal",
+    "inviting bids",
+    "official tender notice"
+};
+        if (tenderSignals.Any(text.Contains))
+        {
+            return "TENDER";
+        }
+
+        string[] newsSignals =
+        {
+    "industry news",
+    "news article",
+    "news coverage",
+    "market outlook",
+    "educational article",
+    "informational guide",
+    "best practices",
+    "policy changes",
+};
+
+        if (newsSignals.Any(text.Contains))
+        {
+            return "NEWS";
+        }
         var prompt = $"""
-            You are an EPC tender classification assistant.
-            Classify the following result as TENDER, NEWS, or UNCERTAIN.
+    You are an EPC tender search result classifier.
 
-            TENDER: Explicit tender notice, invitation for bids, or RFP.
-            NEWS: General news or informational articles.
-            UNCERTAIN: Insufficient evidence.
+    Classify the result using ONLY the provided title and snippet.
 
-            Reply with exactly one label.
+    Labels:
+    TENDER = An explicit tender notice, invitation for bids,
+    request for proposal, or invitation to tender.
 
-            Title: {title}
-            Snippet: {snippet}
-            """;
+    NEWS = An informational article, industry news,
+    market analysis, policy update, or educational guide.
+
+    UNCERTAIN = A project announcement or description where
+    it is unclear whether bidding is open or a tender exists.
+
+    Important rules:
+    - A project being announced does NOT mean a tender exists.
+    - Do not assume that all construction projects are tenders.
+    - If there is no clear invitation for bids and the text
+      is not clearly an informational article, use UNCERTAIN.
+    - Do not invent details.
+
+    Reply with exactly one word:
+    TENDER, NEWS, or UNCERTAIN.
+
+    Title: {title}
+    Snippet: {snippet}
+    """;
 
         var request = new
         {
-        model = "qwen2.5:1.5b",
+            model = "qwen2.5:1.5b",
             prompt,
             stream = false,
             options = new { temperature = 0 }
