@@ -130,4 +130,43 @@ loadAiResults() {
   });
 }
 
+loadOfflineSearchResults() {
+  this.isSearching.set(true);
+  this.searchError.set('');
+  this.hasSearched.set(true);
+  this.resultSource.set('demo');
+
+  this.tenderService.getOfflineSearchResults().subscribe({
+    next: (results) => {
+      this.realTenders.set(results);
+      this.isSearching.set(false);
+    },
+    error: () => {
+      this.searchError.set('Offline search results load नहीं हुए।');
+      this.isSearching.set(false);
+    }
+  });
+}
+
+aiFilter = signal('ALL');
+
+get filteredRealTenders() {
+  const filter = this.aiFilter();
+
+  if (filter === 'ALL') {
+    return this.realTenders();
+  }
+
+  if (filter === 'NOT_ANALYZED') {
+    return this.realTenders().filter(
+      result => !result.aiClassification
+    );
+  }
+
+  return this.realTenders().filter(
+    result => result.aiClassification === filter
+  );
+}
+
+
 }

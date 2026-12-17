@@ -237,6 +237,42 @@ public class TenderSearchService
 
         return sortedResults;
     }
+
+public async Task<List<TenderSearchResult>> SearchOfflineAsync()
+{
+    // Read all sample results without minimum-score filtering.
+    var results = await GetSampleResultsAsync(minScore: 0);
+
+    // Highest keyword relevance first.
+    results = results
+        .OrderByDescending(r => r.RelevanceScore)
+        .ToList();
+
+    // Classify only the top 5 results using Ollama.
+    for (int i = 0; i < Math.Min(results.Count, 5); i++)
+    {
+        string classification;
+
+        try
+        {
+            classification = await _ollamaService.ClassifyAsync(
+                results[i].Title,
+                results[i].Snippet);
+        }
+        catch (Exception)
+        {
+            classification = "UNCERTAIN";
+        }
+
+        results[i] = results[i] with
+        {
+            AiClassification = classification
+        };
+    }
+
+    return results;
+}
+
 }
 
 public record TenderSearchResult(

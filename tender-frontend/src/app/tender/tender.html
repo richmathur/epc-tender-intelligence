@@ -24,13 +24,49 @@
     Load Sample Data (Dev Only)
   </button>
 
-<button
-  type="button"
-  class="btn btn-outline-primary btn-sm ms-2"
-  (click)="loadAiResults()"
-  [disabled]="isSearching()">
-  Test Ollama AI (Dev Only)
-</button>
+  <button
+    type="button"
+    class="btn btn-outline-primary btn-sm ms-2"
+    (click)="loadAiResults()"
+    [disabled]="isSearching()"
+  >
+    Test Ollama AI (Dev Only)
+  </button>
+
+  <button
+    type="button"
+    class="btn btn-outline-success btn-sm"
+    (click)="loadOfflineSearchResults()"
+    [disabled]="isSearching()"
+  >
+    Test Offline Search Pipeline (Dev Only)
+  </button>
+
+<div class="mb-3">
+  <label class="form-label fw-semibold">
+    AI Classification Filter
+  </label>
+
+  <select
+    class="form-select w-auto"
+    [value]="aiFilter()"
+    (change)="aiFilter.set($any($event.target).value)">
+
+    <option value="ALL">All Results</option>
+    <option value="TENDER">AI: Tender</option>
+    <option value="NEWS">AI: News</option>
+    <option value="UNCERTAIN">AI: Uncertain</option>
+    <option value="NOT_ANALYZED">Not Analyzed</option>
+  </select>
+
+@if (hasSearched()) {
+  <p class="text-muted mt-2">
+    Showing {{ filteredRealTenders.length }}
+    of {{ realTenders().length }} results
+  </p>
+}
+</div>
+
 </div>
 
 @if (realTenders().length > 0) {
@@ -43,9 +79,8 @@
       }
     </h3>
 
-
     <div class="row">
-      @for (result of realTenders(); track result.link) {
+      @for (result of filteredRealTenders; track result.link) {
         <div class="col-md-6 mb-3">
           <div class="card h-100 shadow-sm">
             <div class="card-body">
@@ -59,13 +94,25 @@
                   EPC Relevance: {{ result.relevanceScore ?? 0 }}/100
                 </span>
               </p>
+
               @if (result.aiClassification) {
                 <p class="mb-2">
-                  <span class="badge bg-info text-dark">
-                    AI Classification: {{ result.aiClassification }}
+                  <span
+                    class="badge"
+                    [class.bg-success]="result.aiClassification === 'TENDER'"
+                    [class.bg-secondary]="result.aiClassification === 'NEWS'"
+                    [class.bg-warning]="result.aiClassification === 'UNCERTAIN'"
+                    [class.text-dark]="result.aiClassification === 'UNCERTAIN'"
+                  >
+                    AI: {{ result.aiClassification }}
                   </span>
                 </p>
+              } @else {
+                <p class="mb-2">
+                  <span class="badge bg-secondary"> AI: Not Analyzed </span>
+                </p>
               }
+
               <p class="mb-2">
                 <span class="badge bg-warning text-dark">
                   {{ result.verificationStatus || 'Not Verified' }}

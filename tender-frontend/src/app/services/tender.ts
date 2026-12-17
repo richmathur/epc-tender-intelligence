@@ -47,5 +47,9 @@ getAiTestResults() {
     `${this.apiUrl}/test-ai-results`
   );
 }
-
+getOfflineSearchResults() {
+  return this.http.get<TenderSearchResult[]>(
+    `${this.apiUrl}/test-offline-search`
+  );
+}
 }

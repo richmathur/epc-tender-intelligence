@@ -89,6 +89,14 @@ public async Task<IActionResult> TestAi(
     });
 }
 
+[HttpGet("test-offline-search")]
+public async Task<IActionResult> TestOfflineSearch(
+    [FromServices] TenderApi.Services.TenderSearchService searchService)
+{
+    var results = await searchService.SearchOfflineAsync();
+    return Ok(results);
+}
+
 [HttpGet("test-ai-results")]
 public async Task<IActionResult> TestAiResults(
     [FromServices] TenderApi.Services.TenderSearchService searchService,
@@ -100,7 +108,7 @@ public async Task<IActionResult> TestAiResults(
     var classifiedResults = new List<object>();
 
     foreach (var tender in results.OrderByDescending(r => r.RelevanceScore)
-    .Take(5))
+    .Take(10))
     {
         var classification = await ollamaService.ClassifyAsync(
             tender.Title,
