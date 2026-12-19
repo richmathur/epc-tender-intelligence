@@ -7,21 +7,36 @@ namespace TenderApi.Services;
 public class OllamaService
 {
     private readonly HttpClient _httpClient;
-
-    public OllamaService(HttpClient httpClient)
+    private readonly string? _groqApiKey;
+    private readonly string? _groqModel;
+    private readonly bool _isProduction;
+    public OllamaService(
+    HttpClient httpClient,
+    IWebHostEnvironment environment)
     {
         _httpClient = httpClient;
-        _httpClient.BaseAddress = new Uri("http://localhost:11434");
-        _httpClient.Timeout = TimeSpan.FromMinutes(2);
+
+        _groqApiKey =
+            Environment.GetEnvironmentVariable("GROQ_API_KEY");
+
+        _groqModel =
+            Environment.GetEnvironmentVariable("GROQ_MODEL");
+
+        _isProduction = environment.IsProduction();
+
+        _httpClient.BaseAddress =
+            new Uri("http://localhost:11434");
+
+        _httpClient.Timeout = TimeSpan.FromSeconds(30);
     }
 
     public async Task<string> ClassifyAsync(string title, string snippet)
     {
         var text = $"{title} {snippet}".ToLowerInvariant();
 
-        
-string[] negativeSignals =
-{
+
+        string[] negativeSignals =
+        {
     "no invitation for bids",
     "no procurement notice",
     "no bids are invited",
@@ -29,10 +44,10 @@ string[] negativeSignals =
     "no tender has been issued"
 };
 
-if (negativeSignals.Any(text.Contains))
-{
-    return "NEWS";
-}
+        if (negativeSignals.Any(text.Contains))
+        {
+            return "NEWS";
+        }
 
         string[] tenderSignals =
 {
@@ -91,7 +106,10 @@ if (negativeSignals.Any(text.Contains))
     Title: {title}
     Snippet: {snippet}
     """;
-
+        if (_isProduction)
+        {
+            return await ClassifyWithGroqAsync(prompt);
+        }
         var request = new
         {
             model = "qwen2.5:1.5b",
@@ -115,6 +133,65 @@ if (negativeSignals.Any(text.Contains))
             _ => "UNCERTAIN"
         };
     }
+
+    private async Task<string> ClassifyWithGroqAsync(
+        string prompt)
+    {
+        if (string.IsNullOrWhiteSpace(_groqApiKey) ||
+            string.IsNullOrWhiteSpace(_groqModel))
+        {
+            return "UNCERTAIN";
+        }
+
+        var payload = new
+        {
+            model = _groqModel,
+            messages = new[]
+            {
+            new
+            {
+                role = "user",
+                content = prompt
+            }
+        },
+            temperature = 0,
+            max_completion_tokens = 20
+        };
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "https://api.groq.com/openai/v1/chat/completions");
+
+        request.Headers.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue(
+                "Bearer", _groqApiKey);
+
+        request.Content = JsonContent.Create(payload);
+
+        using var response =
+            await _httpClient.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+
+        using var json = System.Text.Json.JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var label = json.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("content")
+            .GetString()?
+            .Trim()
+            .ToUpperInvariant();
+
+        return label switch
+        {
+            "TENDER" => "TENDER",
+            "NEWS" => "NEWS",
+            _ => "UNCERTAIN"
+        };
+    }
+
 
     private sealed class OllamaResponse
     {

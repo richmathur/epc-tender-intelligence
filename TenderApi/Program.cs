@@ -1,27 +1,42 @@
+
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// Register services
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
+
+// CORS configuration
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularApp", policy =>
     {
-        policy.WithOrigins("http://localhost:4200", "http://localhost:4300")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy.WithOrigins(
+            "http://localhost:4200",
+            "http://localhost:4300",
+            "https://epc-tender-intelligence.vercel.app"
+        )
+        .AllowAnyHeader()
+        .AllowAnyMethod();
     });
 });
-builder.Services.AddMemoryCache();
-builder.Services.AddHttpClient<TenderApi.Services.TenderSearchService>();
-builder.Services.AddHttpClient<TenderApi.Services.OllamaService>();
 
+// Cache and HTTP clients
+builder.Services.AddMemoryCache();
+
+builder.Services.AddHttpClient<
+    TenderApi.Services.TenderSearchService>();
+
+builder.Services.AddHttpClient<
+    TenderApi.Services.OllamaService>();
+
+// Rate limiting
 builder.Services.AddRateLimiter(options =>
 {
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
 
     options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
         PartitionedRateLimiter.Create<HttpContext, string>(context =>
@@ -66,39 +81,32 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Development configuration
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
+app.UseRouting();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
 app.UseCors("AngularApp");
+
 app.UseRateLimiter();
+
+// Backend status endpoint
+app.MapGet("/", () => Results.Ok(new
+{
+    application = "EPC Tender Intelligence API",
+    status = "Running"
+}));
+
+// Render health check endpoint
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "Healthy"
+}));
+
 app.MapControllers();
 
 app.Run();
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
